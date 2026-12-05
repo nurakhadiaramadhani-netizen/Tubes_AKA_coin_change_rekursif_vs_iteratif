@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>♡ Coin Change Vending Machine ♡</title>
+  <style>
+    :root {
+      --bg: #FFE9F3;
+      --card: #FFFFFF;
+      --pink: #FF4FA3;
+      --pink-d: #E0218A;
+      --pink-s: #FFC2DE;
+      --pink-xs: #FFF3F9;
+      --cyan: #4FD6E6;
+      --cyan-d: #22B3C7;
+      --cyan-s: #D7F7FB;
+      --text: #7A1F52;
+    }
+    * { box-sizing: border-box; font-family: "Comic Sans MS", "Chalkboard SE", cursive, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    header {
+      background: var(--pink); color: white; text-align: center;
+      padding: 16px 12px 14px; border-bottom: 6px solid var(--cyan);
+    }
+    header h1 { margin: 0; font-size: 1.75rem; }
+    header p { margin: 4px 0 0; color: var(--cyan-s); font-size: 0.95rem; }
+
+    .container {
+      display: grid; grid-template-columns: 360px 1fr; gap: 14px;
+      padding: 14px; max-width: 1320px; margin: auto;
+    }
+    @media (max-width: 900px) { .container { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--card); border: 2px solid var(--pink);
+      border-radius: 6px; margin-bottom: 10px; overflow: hidden;
+    }
+    .card.cyan { border-color: var(--cyan-d); }
+    .card-header {
+      background: var(--pink); color: white; font-weight: bold;
+      padding: 6px 12px; font-size: 0.95rem;
+    }
+    .card.cyan .card-header { background: var(--cyan-d); }
+    .card-body { padding: 10px 12px; font-size: 0.9rem; }
+
+    label.radio { display: block; margin: 4px 0; cursor: pointer; }
+    input[type="number"] {
+      width: 85px; padding: 5px; text-align: center; font-size: 0.95rem;
+      color: var(--text); background: var(--pink-xs);
+      border: 2px solid var(--pink-s); border-radius: 4px; outline: none;
+    }
+    input[type="number"]:focus { border-color: var(--pink); }
+
+    .btn {
+      width: 100%; padding: 8px 12px; border: none; border-radius: 4px;
+      background: var(--pink); color: white; font-weight: bold; font-size: 0.95rem;
+      cursor: pointer; margin-top: 8px; transition: 0.15s;
+    }
+    .btn:hover { background: var(--pink-d); }
+    .btn.cyan { background: var(--cyan-d); }
+    .btn.cyan:hover { background: #1999AC; }
+    .btn:disabled { opacity: 0.6; cursor: wait; }
+
+    .single-box {
+      margin-top: 8px; background: var(--pink-xs); padding: 8px 10px;
+      border-radius: 4px; font-size: 0.85rem; white-space: pre-line; min-height: 24px;
+    }
+    .note { color: #B06A92; font-size: 0.8rem; margin-top: 6px; line-height: 1.35; }
+
+    /* Tabs */
+    .tabs-bar { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .tab-group { display: flex; gap: 4px; }
+    .tab-btn {
+      padding: 8px 16px; border: none; background: var(--pink-s); color: var(--text);
+      font-weight: bold; cursor: pointer; border-radius: 4px 4px 0 0; font-size: 0.95rem;
+    }
+    .tab-btn.active { background: var(--pink); color: white; }
+    .csv-btn {
+      padding: 7px 14px; border: none; background: var(--pink-d); color: white;
+      font-weight: bold; border-radius: 4px; cursor: pointer; font-size: 0.9rem;
+    }
+    .csv-btn:hover { background: var(--pink); }
+
+    .stage {
+      background: var(--card); border: 2px solid var(--pink);
+      border-radius: 0 6px 6px 6px; padding: 10px; min-height: 540px;
+    }
+    .table-wrap { max-height: 520px; overflow-y: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; text-align: center; }
+    th {
+      position: sticky; top: 0; background: var(--pink); color: white;
+      padding: 8px 6px; z-index: 1;
+    }
+    td { padding: 7px 6px; border-bottom: 1px solid var(--pink-s); }
+    tr:nth-child(odd) td { background: var(--pink-xs); }
+    tr:hover td { background: var(--cyan-s); }
+
+    .chart-controls { margin-bottom: 8px; font-size: 0.9rem; }
+    canvas { width: 100%; height: 470px; display: block; }
+
+    footer {
+      background: var(--pink-s); color: var(--text); padding: 7px 14px;
+      font-size: 0.88rem; position: sticky; bottom: 0;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>♡ Coin Change Vending Machine ♡</h1>
+    <p>✧ Rekursif vs Iteratif (Dynamic Programming) ✧ menghitung jumlah cara kembalian</p>
+  </header>
+
+  <div class="container">
+    <!-- PANEL KIRI -->
+    <div>
+      <div class="card">
+        <div class="card-header">♥ 1. Koin Vending Machine</div>
+        <div class="card-body">
+          <label class="radio"><input type="radio" name="coinset" value="0" checked /> Standar (Rp100, 200, 500, 1000) k=4</label>
+          <label class="radio"><input type="radio" name="coinset" value="1" /> Lengkap (Rp100 - Rp5000) k=6</label>
+        </div>
+      </div>
+
+      <div class="card cyan">
+        <div class="card-header">✿ 2. Pilih Algoritma</div>
+        <div class="card-body">
+          <label class="radio"><input type="radio" name="algo" value="iter" /> Iteratif (DP)</label>
+          <label class="radio"><input type="radio" name="algo" value="rec" /> Rekursif</label>
+          <label class="radio"><input type="radio" name="algo" value="both" checked /> Keduanya (bandingkan)</label>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">★ 3. Hitung Satu Input Size</div>
+        <div class="card-body">
+          <div>
+            <b>n =</b> <input type="number" id="inpN" value="100" min="0" max="20000" />
+            <span id="lblRp" style="color: var(--cyan-d); margin-left: 6px;">= Rp10.000</span>
+          </div>
+          <button class="btn" id="btnSingle">Hitung ✧</button>
+          <div class="single-box" id="lblSingle">Klik tombol di atas untuk menghitung satu ukuran input.</div>
+        </div>
+      </div>
+
+      <div class="card cyan">
+        <div class="card-header">♡ 4. Benchmark Banyak Ukuran</div>
+        <div class="card-body">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span>n maks</span> <input type="number" id="inpMax" value="150" min="1" max="20000" />
+            <span>step</span> <input type="number" id="inpStep" value="10" min="1" max="5000" />
+          </div>
+          <button class="btn cyan" id="btnBench">Jalankan Benchmark ♡</button>
+          <div class="note">
+            Rekursif otomatis dilewati bila &gt; 3.000.000 panggilan<br/>(biar browser nggak hang ♥)
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PANEL KANAN -->
+    <div>
+      <div class="tabs-bar">
+        <div class="tab-group">
+          <button class="tab-btn active" id="tabTableBtn">✿ Tabel Perbandingan</button>
+          <button class="tab-btn" id="tabChartBtn">★ Grafik Running Time</button>
+        </div>
+        <button class="csv-btn" id="btnCsv">Simpan CSV ✿</button>
+      </div>
+
+      <div class="stage">
+        <!-- TABEL -->
+        <div id="panelTable" class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>n (×Rp100)</th>
+                <th>Jumlah cara</th>
+                <th>Iteratif</th>
+                <th>Rekursif</th>
+                <th>Panggilan rekursi</th>
+                <th>Rek / Itr</th>
+              </tr>
+            </thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+
+        <!-- GRAFIK -->
+        <div id="panelChart" style="display:none;">
+          <div class="chart-controls">
+            <label style="cursor:pointer;">
+              <input type="checkbox" id="chkLog" checked /> Skala logaritmik (sumbu Y)
+            </label>
+          </div>
+          <canvas id="chartCanvas"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer id="statusBar">✿ Siap! Pilih pengaturan lalu klik tombol pink / cyan ✿</footer>
+
+  <script>
+    const COIN_SETS = [
+      [1, 2, 5, 10],
+      [1, 2, 5, 10, 20, 50]
+    ];
+    const REC_LIMIT = 3000000;
+    let rows = [];
+
+    function getCoins() {
+      const idx = document.querySelector('input[name="coinset"]:checked').value;
+      return COIN_SETS[idx];
+    }
+    function getFlags() {
+      const a = document.querySelector('input[name="algo"]:checked').value;
+      return { doIter: a === "iter" || a === "both", doRec: a === "rec" || a === "both" };
+    }
+    function fmtTime(ns) {
+      if (ns === null) return "-";
+      if (ns < 1e3) return `${ns.toFixed(0)} ns`;
+      if (ns < 1e6) return `${(ns / 1e3).toFixed(2)} µs`;
+      if (ns < 1e9) return `${(ns / 1e6).toFixed(2)} ms`;
+      return `${(ns / 1e9).toFixed(2)} s`;
+    }
+
+    function waysIterative(coins, n) {
+      const dp = new Array(n + 1).fill(0);
+      dp[0] = 1;
+      for (const c of coins) {
+        for (let a = c; a <= n; a++) dp[a] += dp[a - c];
+      }
+      return dp[n];
+    }
+
+    function waysRecursive(coins, n, limit = REC_LIMIT) {
+      let calls = 0;
+      function f(amount, m) {
+        calls++;
+        if (calls > limit) throw new Error("LIMIT");
+        if (amount === 0) return 1;
+        if (amount < 0 || m <= 0) return 0;
+        return f(amount, m - 1) + f(amount - coins[m - 1], m);
+      }
+      return { ways: f(n, coins.length), calls };
+    }
+
+    function measure(fn, minMs = 15, maxReps = 1 << 17) {
+      let reps = 1;
+      while (true) {
+        const t0 = performance.now();
+        for (let i = 0; i < reps; i++) fn();
+        const elMs = performance.now() - t0;
+        if (elMs >= minMs || reps >= maxReps) return (elMs * 1e6) / reps; // dalam ns
+        reps *= 4;
+      }
+    }
+
+    function runCase(coins, n, doIter, doRec) {
+      const r = { n, ways: null, iter_ns: null, rec_ns: null, rec_calls: null, skipped: false };
+      if (doIter) {
+        r.ways = waysIterative(coins, n);
+        r.iter_ns = measure(() => waysIterative(coins, n));
+      }
+      if (doRec) {
+        try {
+          const res = waysRecursive(coins, n);
+          r.ways = res.ways;
+          r.rec_calls = res.calls;
+          r.rec_ns = measure(() => waysRecursive(coins, n));
+        } catch (e) {
+          r.skipped = true;
+        }
+      }
+      return r;
+    }
+
+    // Update Rp preview
+    const inpN = document.getElementById("inpN");
+    inpN.addEventListener("input", () => {
+      const v = parseInt(inpN.value || "0", 10);
+      document.getElementById("lblRp").textContent = `= Rp${(v * 100).toLocaleString("id-ID")}`;
+    });
+
+    // Hitung satu input
+    document.getElementById("btnSingle").addEventListener("click", () => {
+      const n = parseInt(inpN.value, 10);
+      if (isNaN(n) || n < 0) return alert("Masukkan bilangan bulat positif!");
+      const { doIter, doRec } = getFlags();
+      document.getElementById("statusBar").textContent = "✿ Menghitung...";
+      setTimeout(() => {
+        const r = runCase(getCoins(), n, doIter, doRec);
+        const lines = [`n = ${r.n} (Rp${(r.n * 100).toLocaleString("id-ID")})`];
+        if (r.ways !== null) lines.push(`Jumlah cara : ${r.ways.toLocaleString("id-ID")}`);
+        if (r.iter_ns !== null) lines.push(`Iteratif    : ${fmtTime(r.iter_ns)}`);
+        if (r.rec_ns !== null) lines.push(`Rekursif    : ${fmtTime(r.rec_ns)} (${r.rec_calls.toLocaleString("id-ID")} panggilan)`);
+        else if (r.skipped) lines.push(`Rekursif    : dilewati (> 3.000.000 panggilan)`);
+        document.getElementById("lblSingle").textContent = lines.join("\n");
+        document.getElementById("statusBar").textContent = "✧ Selesai menghitung ♡";
+      }, 20);
+    });
+
+    // Render tabel
+    function renderTable() {
+      const tbody = document.getElementById("tbody");
+      tbody.innerHTML = "";
+      for (const r of rows) {
+        const ratio = (r.iter_ns && r.rec_ns) ? `${(r.rec_ns / r.iter_ns).toFixed(1)}×` : "-";
+        const recStr = r.skipped ? "dilewati ♡" : fmtTime(r.rec_ns);
+        const callsStr = r.rec_calls !== null ? r.rec_calls.toLocaleString("id-ID") : "-";
+        const waysStr = r.ways !== null ? r.ways.toLocaleString("id-ID") : "-";
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td>${r.n}</td><td>${waysStr}</td><td>${fmtTime(r.iter_ns)}</td><td>${recStr}</td><td>${callsStr}</td><td>${ratio}</td>`;
+        tbody.appendChild(tr);
+      }
+    }
+
+    // Benchmark banyak ukuran
+    document.getElementById("btnBench").addEventListener("click", async () => {
+      const mx = parseInt(document.getElementById("inpMax").value, 10);
+      const st = parseInt(document.getElementById("inpStep").value, 10);
+      if (isNaN(mx) || isNaN(st) || mx < 1 || st < 1) return alert("n maks dan step harus >= 1");
+
+      const sizes = [1];
+      for (let x = st; x <= mx; x += st) if (x !== 1) sizes.push(x);
+
+      const { doIter, doRec } = getFlags();
+      const coins = getCoins();
+      rows = [];
+      renderTable();
+      showTab("table");
+      const btn = document.getElementById("btnBench");
+      btn.disabled = true;
+      document.getElementById("statusBar").textContent = "♡ Benchmark berjalan... sabar ya cantik ♡";
+
+      for (const n of sizes) {
+        await new Promise(res => setTimeout(res, 10));
+        rows.push(runCase(coins, n, doIter, doRec));
+        renderTable();
+      }
+      btn.disabled = false;
+      document.getElementById("statusBar").textContent = `✧ Selesai! ${rows.length} ukuran input diuji. Lihat tab Grafik ya ★`;
+      drawChart();
+    });
+
+    // Tabs
+    function showTab(tab) {
+      const isTable = tab === "table";
+      document.getElementById("panelTable").style.display = isTable ? "block" : "none";
+      document.getElementById("panelChart").style.display = isTable ? "none" : "block";
+      document.getElementById("tabTableBtn").classList.toggle("active", isTable);
+      document.getElementById("tabChartBtn").classList.toggle("active", !isTable);
+      if (!isTable) drawChart();
+    }
+    document.getElementById("tabTableBtn").onclick = () => showTab("table");
+    document.getElementById("tabChartBtn").onclick = () => showTab("chart");
+    document.getElementById("chkLog").onchange = drawChart;
+    window.addEventListener("resize", drawChart);
+
+    // Gambar Grafik
+    function drawChart() {
+      const canvas = document.getElementById("chartCanvas");
+      if (canvas.offsetParent === null) return;
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      const ctx = canvas.getContext("2d");
+      ctx.scale(dpr, dpr);
+      const w = rect.width, h = rect.height;
+      ctx.clearRect(0, 0, w, h);
+
+      ctx.fillStyle = "#E0218A";
+      ctx.font = "bold 16px Comic Sans MS, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("♡ Running Time: Iteratif vs Rekursif ♡", w / 2, 24);
+
+      const it = rows.filter(r => r.iter_ns).map(r => [r.n, r.iter_ns]);
+      const rc = rows.filter(r => r.rec_ns).map(r => [r.n, r.rec_ns]);
+      const all = it.concat(rc);
+      if (!all.length) {
+        ctx.fillStyle = "#B06A92";
+        ctx.font = "14px Comic Sans MS, sans-serif";
+        ctx.fillText("Belum ada data ✿ Jalankan benchmark dulu ya ♡", w / 2, h / 2);
+        return;
+      }
+
+      const L = 85, R = 25, T = 48, B = 48;
+      const xmax = Math.max(...all.map(p => p[0])) || 1;
+      const ys = all.map(p => p[1]);
+      const isLog = document.getElementById("chkLog").checked;
+
+      let y0, y1, ty, ticks = [];
+      if (isLog) {
+        const e0 = Math.floor(Math.log10(Math.min(...ys)));
+        let e1 = Math.ceil(Math.log10(Math.max(...ys)));
+        if (e1 <= e0) e1 = e0 + 1;
+        y0 = 10 ** e0; y1 = 10 ** e1;
+        ty = v => (Math.log10(v) - e0) / (e1 - e0);
+        for (let e = e0; e <= e1; e++) ticks.push(10 ** e);
+      } else {
+        y0 = 0; y1 = Math.max(...ys) * 1.08;
+        ty = v => (v - y0) / (y1 - y0);
+        for (let i = 0; i <= 5; i++) ticks.push((y1 * i) / 5);
+      }
+
+      const px = n => L + ((w - L - R) * n) / xmax;
+      const py = v => h - B - (h - T - B) * ty(v);
+
+      ctx.fillStyle = "#FFF3F9";
+      ctx.strokeStyle = "#FFC2DE";
+      ctx.lineWidth = 2;
+      ctx.fillRect(L, T, w - L - R, h - T - B);
+      ctx.strokeRect(L, T, w - L - R, h - T - B);
+
+      ctx.font = "11px Comic Sans MS, sans-serif";
+      ctx.fillStyle = "#7A1F52";
+      for (const t of ticks) {
+        const y = py(t);
+        ctx.beginPath(); ctx.setLineDash([4, 4]); ctx.moveTo(L, y); ctx.lineTo(w - R, y); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.textAlign = "right";
+        ctx.fillText(fmtTime(t), L - 8, y + 4);
+      }
+      for (let i = 0; i <= 5; i++) {
+        const n = (xmax * i) / 5;
+        const x = px(n);
+        ctx.beginPath(); ctx.setLineDash([4, 4]); ctx.moveTo(x, T); ctx.lineTo(x, h - B); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.textAlign = "center";
+        ctx.fillText(Math.round(n), x, h - B + 16);
+      }
+      ctx.font = "bold 12px Comic Sans MS, sans-serif";
+      ctx.fillText("Input size n (×Rp100)", (L + w - R) / 2, h - 10);
+
+      function plotSeries(pts, color, dark) {
+        if (!pts.length) return;
+        ctx.strokeStyle = color; ctx.lineWidth = 3;
+        ctx.beginPath();
+        pts.forEach(([n, t], i) => i === 0 ? ctx.moveTo(px(n), py(t)) : ctx.lineTo(px(n), py(t)));
+        ctx.stroke();
+        for (const [n, t] of pts) {
+          ctx.fillStyle = "white"; ctx.strokeStyle = dark; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.arc(px(n), py(t), 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+      }
+      plotSeries(rc, "#FF4FA3", "#E0218A");
+      plotSeries(it, "#4FD6E6", "#22B3C7");
+
+      // Legenda
+      let lx = L + 16;
+      [["Rekursif", "#E0218A"], ["Iteratif (DP)", "#22B3C7"]].forEach(([lbl, col]) => {
+        ctx.fillStyle = "white"; ctx.strokeStyle = col; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(lx, T + 16, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#7A1F52"; ctx.textAlign = "left";
+        ctx.fillText(lbl
